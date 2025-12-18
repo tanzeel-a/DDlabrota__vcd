@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lab Task Manager</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside id="sidebar" class="sidebar">
+            <div class="sidebar-header">
+                <div class="header-row">
+                    <h2>Team Roster</h2>
+                    <button id="btn-close-sidebar" class="btn-icon" title="Close Sidebar">×</button>
+                </div>
+                <p>Drag names to table</p>
+            </div>
+            <div id="team-list" class="team-list">
+                <!-- Draggable items injected by JS -->
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main id="main-content" class="main-content">
+            <header>
+                <div class="main-header-row">
+                    <button id="btn-show-sidebar" class="btn btn-clear" style="display: none;">Show Roster</button>
+                    <h1>Lab Task Manager</h1>
+                </div>
+                <p>Drag and drop people to assign or skip.</p>
+            </header>
+
+            <div class="status-section">
+                <div class="table-container">
+                    <table id="statusTable">
+                        <thead>
+                            <tr>
+                                <th>Task</th>
+                                <th>Next In Charge (Blue)</th>
+                                <th>Skipped (Red)</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Rows injected by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Roster Editor Section -->
+            <div class="roster-editor-section">
+                <h3>Roster Configuration</h3>
+                <p>Edit the Standard Team list below. Changes will be saved to history.</p>
+                <textarea id="roster-editor" rows="5" placeholder="Enter names separated by commas..."></textarea>
+                <div class="editor-controls">
+                    <button id="btn-save-roster" class="btn btn-blue">Save Roster</button>
+                    <button id="btn-view-history" class="btn btn-clear">View Change Log</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- History Modal -->
+    <div id="history-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal">&times;</span>
+            <h2>Roster Change Log</h2>
+            <div id="roster-history-list" class="history-list">
+                <!-- Injected by JS -->
+            </div>
+        </div>
+    </div>
+
+    <script src="data.js"></script>
+    <script src="script.js"></script>
+</body>
+
+</html>

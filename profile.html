@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile - Lab Task Manager</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <a href="index.html" class="back-link">← Back to Dashboard</a>
+            <h1 id="profile-name">Profile</h1>
+            <p>Task History</p>
+        </header>
+
+        <div class="history-section">
+            <div class="table-container">
+                <table id="historyTable">
+                    <thead>
+                        <tr>
+                            <th>Task</th>
+                            <th>Date</th>
+                            <th>Time</th>
+                            <th>Team</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyBody">
+                        <!-- Rows injected by JS -->
+                    </tbody>
+                </table>
+            </div>
+            <p id="no-history" class="text-muted" style="text-align: center; margin-top: 20px; display: none;">No
+                history found for this person.</p>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            const name = params.get('name');
+
+            if (!name) {
+                document.getElementById('profile-name').textContent = "Person Not Found";
+                return;
+            }
+
+            document.getElementById('profile-name').textContent = name;
+
+            // Load history
+            const globalHistory = JSON.parse(localStorage.getItem('labTaskHistory')) || [];
+
+            // Filter for this person
+            const personHistory = globalHistory.filter(entry => entry.people.includes(name));
+
+            const tbody = document.getElementById('historyBody');
+            const noHistory = document.getElementById('no-history');
+
+            if (personHistory.length === 0) {
+                noHistory.style.display = 'block';
+            } else {
+                // Sort by date desc
+                personHistory.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+
+                personHistory.forEach(entry => {
+                    const row = document.createElement('tr');
+                    const dateObj = new Date(entry.timestamp);
+
+                    const taskCell = document.createElement('td');
+                    taskCell.textContent = entry.taskName;
+                    row.appendChild(taskCell);
+
+                    const dateCell = document.createElement('td');
+                    dateCell.textContent = dateObj.toLocaleDateString();
+                    row.appendChild(dateCell);
+
+                    const timeCell = document.createElement('td');
+                    timeCell.textContent = dateObj.toLocaleTimeString();
+                    row.appendChild(timeCell);
+
+                    const teamCell = document.createElement('td');
+                    teamCell.textContent = entry.people.join(', ');
+                    row.appendChild(teamCell);
+
+                    tbody.appendChild(row);
+                });
+            }
+        });
+    </script>
+</body>
+
+</html>
