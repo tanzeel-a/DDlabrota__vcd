@@ -297,18 +297,65 @@ tr:last-child td {
 .roster-editor-section p {
     font-size: 0.85rem;
     color: #666;
-    margin-bottom: 10px;
+    margin-bottom: 15px;
 }
 
-#roster-editor {
-    width: 100%;
-    padding: 10px;
+.roster-list-container {
+    max-height: 200px;
+    overflow-y: auto;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    background: #fff;
+    margin-bottom: 15px;
+    padding: 5px;
+}
+
+.roster-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    border-bottom: 1px solid #eee;
+}
+
+.roster-item:last-child {
+    border-bottom: none;
+}
+
+.btn-remove-member {
+    background: none;
+    border: none;
+    color: var(--accent-red-text);
+    font-size: 1.2rem;
+    cursor: pointer;
+    line-height: 1;
+    padding: 0 5px;
+    opacity: 0.7;
+}
+
+.btn-remove-member:hover {
+    opacity: 1;
+    background-color: var(--accent-red);
+    border-radius: 4px;
+}
+
+.add-member-form {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+.input-add-member {
+    flex-grow: 1;
+    padding: 8px;
     border: 1px solid #ccc;
     border-radius: 6px;
-    font-family: inherit;
     font-size: 0.9rem;
-    margin-bottom: 10px;
-    resize: vertical;
+}
+
+.btn-sm {
+    padding: 8px 12px;
+    font-size: 0.85rem;
 }
 
 .editor-controls {
@@ -398,40 +445,222 @@ tr:last-child td {
     font-size: 0.85rem;
 }
 
+/* Controls Row */
+.controls-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 10px;
+    padding: 0 10px;
+}
+
+.btn-icon-text {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background-color: var(--accent-blue);
+    color: var(--accent-blue-text);
+    border: 1px solid var(--accent-blue-text);
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 500;
+    transition: all 0.2s;
+}
+
+.btn-icon-text:hover {
+    background-color: var(--accent-blue-text);
+    color: #fff;
+}
+
+/* Footer */
+.app-footer {
+    background-color: #f8f9fa;
+    border-top: 1px solid #e0e0e0;
+    padding: 20px;
+    margin-top: auto;
+    /* Push to bottom */
+    display: flex;
+    justify-content: center;
+}
+
+.footer-content {
+    width: 100%;
+    max-width: 400px;
+}
+
+.btn-reset {
+    width: 100%;
+    padding: 12px;
+    background-color: var(--accent-red);
+    color: var(--accent-red-text);
+    border: 1px solid var(--accent-red-text);
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.95rem;
+    transition: background-color 0.2s;
+}
+
+.btn-reset:hover {
+    background-color: #ffcdd2;
+}
+
+/* Task Editor Modal */
+.task-form {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.form-group label {
+    font-weight: 500;
+    font-size: 0.9rem;
+    color: #555;
+}
+
+.form-group input,
+.form-group select {
+    padding: 8px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 1rem;
+}
+
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.btn-blue {
+    background-color: var(--accent-blue-text);
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.btn-blue:hover {
+    background-color: #0056b3;
+}
+
+/* Show Roster Button */
+#btn-show-sidebar {
+    background-color: var(--accent-blue);
+    color: var(--accent-blue-text);
+    border: 1px solid var(--accent-blue-text);
+    font-weight: 600;
+    padding: 8px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+#btn-show-sidebar:hover {
+    background-color: var(--accent-blue-text);
+    color: #fff;
+}
+
 /* Mobile Responsiveness */
 @media (max-width: 768px) {
     .app-container {
         flex-direction: column;
-        overflow: auto;
+        overflow: hidden;
+        /* Prevent double scrollbars */
     }
 
     body {
-        overflow: auto;
+        overflow: hidden;
     }
 
+    /* Sidebar Mobile: Vertical list overlay or push content */
     .sidebar {
-        width: 100%;
-        height: auto;
-        max-height: 200px;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 80%;
+        /* Takes up most of screen but leaves some context */
+        max-width: 300px;
+        height: 100%;
+        z-index: 1000;
+        box-shadow: 2px 0 10px rgba(0, 0, 0, 0.2);
+        transform: translateX(0);
+        transition: transform 0.3s ease-in-out;
         border-right: none;
-        border-bottom: 1px solid #e0e0e0;
-        padding: 15px;
+        border-bottom: none;
     }
 
     .sidebar.collapsed {
+        transform: translateX(-100%);
+        display: flex;
+        /* Keep layout structure but hide via transform */
+        width: 80%;
+        /* Maintain width for transition */
+        padding: 20px;
+        /* Maintain padding */
+    }
+
+    /* Overlay when sidebar is open */
+    .sidebar-overlay {
         display: none;
-        /* Fully hide on mobile when collapsed */
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 999;
+    }
+
+    .sidebar-overlay.active {
+        display: block;
     }
 
     .team-list {
-        flex-direction: row;
-        flex-wrap: wrap;
-        overflow-y: hidden;
-        overflow-x: auto;
+        flex-direction: column;
+        /* Vertical list on mobile */
+        flex-wrap: nowrap;
+        overflow-y: auto;
+        overflow-x: hidden;
     }
 
     .main-content {
         padding: 15px;
-        overflow: visible;
+        overflow-y: auto;
+        height: 100%;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .status-section {
+        flex: 1;
+        /* Allow table to take available space */
+    }
+
+    /* Make Show Roster button more prominent on mobile */
+    .main-header-row {
+        position: sticky;
+        top: 0;
+        background: #fff;
+        z-index: 100;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #eee;
+        margin-bottom: 20px;
+        justify-content: space-between;
+    }
+
+    #btn-show-sidebar {
+        font-size: 0.9rem;
+        padding: 8px 12px;
     }
 }

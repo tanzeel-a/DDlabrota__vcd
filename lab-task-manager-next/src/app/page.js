@@ -5,27 +5,37 @@ import Sidebar from '@/components/Sidebar';
 import TaskTable from '@/components/TaskTable';
 import RosterEditor from '@/components/RosterEditor';
 import HistoryModal from '@/components/HistoryModal';
-import { TASKS, STANDARD_TEAM, INITIAL_STATE_CONFIG } from '@/utils/data';
+import Footer from '@/components/Footer';
+import TaskEditor from '@/components/TaskEditor';
+import { STANDARD_TEAM, INITIAL_STATE_CONFIG, TIP_FILLING_TEAM, CLEANING_TEAM, TASKS as STATIC_TASKS } from '@/utils/data';
 import { StorageService } from '@/utils/storage';
 
 export default function Home() {
     const [sidebarOpen, setSidebarOpen] = useState(true);
+    const [tasks, setTasks] = useState([]);
     const [state, setState] = useState({});
     const [globalHistory, setGlobalHistory] = useState([]);
     const [customRoster, setCustomRoster] = useState(null);
     const [rosterHistory, setRosterHistory] = useState([]);
     const [historyModalOpen, setHistoryModalOpen] = useState(false);
+    const [taskEditorOpen, setTaskEditorOpen] = useState(false);
+    const [editingTask, setEditingTask] = useState(null);
     const [isLoaded, setIsLoaded] = useState(false);
 
     // Load state from Supabase/localStorage
     useEffect(() => {
         const loadState = async () => {
-            const [storedState, storedHistory, storedCustomRoster, storedRosterHistory] = await Promise.all([
+            const [fetchedTasks, storedState, storedHistory, storedCustomRoster, storedRosterHistory] = await Promise.all([
+                StorageService.getTasks(),
                 StorageService.getState(),
                 StorageService.getHistory(),
                 StorageService.getCustomRoster(),
                 StorageService.getRosterHistory()
             ]);
+
+            // Use fetched tasks or fallback to static
+            const currentTasks = fetchedTasks && fetchedTasks.length > 0 ? fetchedTasks : STATIC_TASKS.map((t, i) => ({ ...t, id: i }));
+            setTasks(currentTasks);
 
             setGlobalHistory(storedHistory || []);
             setCustomRoster(storedCustomRoster);
@@ -33,14 +43,13 @@ export default function Home() {
 
             if (!storedState) {
                 const newState = {};
-                TASKS.forEach((task, index) => {
+                currentTasks.forEach((task, index) => {
                     // Apply custom roster logic if needed
-                    let currentTaskRoster = task.roster;
-                    if (storedCustomRoster) {
-                        const specialTasks = ["200ul tip filling", "10ul tip filling", "Thrombin", "FPLC column wash with 0.5M NaOH (once/month)", "Computer area cleaning"];
-                        if (!specialTasks.includes(task.name)) {
-                            currentTaskRoster = [...storedCustomRoster];
-                        }
+                    let currentTaskRoster = getRosterForType(task.roster_type || 'STANDARD', storedCustomRoster);
+
+                    // Legacy support for static tasks roster property
+                    if (!task.roster_type && task.roster) {
+                        currentTaskRoster = task.roster;
                     }
 
                     const config = INITIAL_STATE_CONFIG[index];
@@ -92,7 +101,6 @@ export default function Home() {
         const rosterSubscription = StorageService.subscribeToRosterChanges(async () => {
             const newRoster = await StorageService.getCustomRoster();
             if (newRoster !== customRoster) {
-                // Roster changed on another device, reload page to apply changes
                 window.location.reload();
             }
         });
@@ -103,7 +111,6 @@ export default function Home() {
             setRosterHistory(newRosterHistory || []);
         });
 
-        // Cleanup subscriptions on unmount
         return () => {
             StorageService.unsubscribe(stateSubscription);
             StorageService.unsubscribe(historySubscription);
@@ -125,20 +132,19 @@ export default function Home() {
         }
     };
 
-    const getTaskRoster = (task) => {
-        if (customRoster) {
-            const specialTasks = ["200ul tip filling", "10ul tip filling", "Thrombin", "FPLC column wash with 0.5M NaOH (once/month)", "Computer area cleaning"];
-            if (!specialTasks.includes(task.name)) {
-                return customRoster;
-            }
-        }
-        return task.roster;
+    const getRosterForType = (type, customRoster) => {
+        if (type === 'CLEANING') return CLEANING_TEAM;
+        if (type === 'TIP_FILLING') return TIP_FILLING_TEAM;
+
+        // STANDARD
+        if (customRoster) return customRoster;
+        return STANDARD_TEAM;
     };
 
     // Prepare tasks with correct roster
-    const tasksWithRoster = TASKS.map(task => ({
+    const tasksWithRoster = tasks.map(task => ({
         ...task,
-        roster: getTaskRoster(task)
+        roster: getRosterForType(task.roster_type, customRoster)
     }));
 
     // Sidebar Logic
@@ -160,6 +166,10 @@ export default function Home() {
         }
 
         const newState = { ...state };
+        // Ensure task state exists (for new tasks)
+        if (!newState[taskIndex]) {
+            newState[taskIndex] = { currentIndex: 0, skips: [], extras: [] };
+        }
         const taskState = { ...newState[taskIndex] };
 
         if (type === 'blue') {
@@ -169,6 +179,11 @@ export default function Home() {
             }
             taskState.skips = taskState.skips.filter(i => i !== personIndex);
         } else if (type === 'red') {
+            // Safety Check for Sequence Change
+            if (!confirm(`Are you sure you want to skip "${personName}"? This will change the sequence.`)) {
+                return;
+            }
+
             if (!taskState.skips.includes(personIndex)) {
                 taskState.skips = [...taskState.skips, personIndex];
             }
@@ -197,6 +212,10 @@ export default function Home() {
     };
 
     const advanceCurrentPerson = (taskIndex, currentState) => {
+        // Ensure task state exists
+        if (!currentState[taskIndex]) {
+            currentState[taskIndex] = { currentIndex: 0, skips: [], extras: [] };
+        }
         const taskState = { ...currentState[taskIndex] };
         const rosterLength = tasksWithRoster[taskIndex].roster.length;
 
@@ -215,7 +234,7 @@ export default function Home() {
 
     const handleMarkDone = (taskIndex) => {
         const task = tasksWithRoster[taskIndex];
-        const taskState = state[taskIndex];
+        const taskState = state[taskIndex] || { currentIndex: 0, skips: [], extras: [] };
 
         const currentPerson = task.roster[taskState.currentIndex];
         const extraPeople = taskState.extras.map(i => task.roster[i]);
@@ -273,6 +292,24 @@ export default function Home() {
         window.location.reload();
     };
 
+    const handleSaveTask = async (taskData) => {
+        if (editingTask) {
+            // Update existing
+            const success = await StorageService.updateTask(editingTask.id, taskData);
+            if (success) {
+                alert('Task updated!');
+                window.location.reload();
+            }
+        } else {
+            // Add new
+            const newTask = await StorageService.addTask(taskData);
+            if (newTask) {
+                alert('Task added!');
+                window.location.reload();
+            }
+        }
+    };
+
     if (!isLoaded) return <div>Loading...</div>;
 
     return (
@@ -281,6 +318,12 @@ export default function Home() {
                 isOpen={sidebarOpen}
                 onClose={() => setSidebarOpen(false)}
                 teamList={teamList}
+            />
+
+            {/* Mobile Overlay */}
+            <div
+                className={`sidebar-overlay ${sidebarOpen ? 'active' : ''}`}
+                onClick={() => setSidebarOpen(false)}
             />
 
             <main id="main-content" className="main-content">
@@ -300,6 +343,22 @@ export default function Home() {
                     <p>Drag and drop people to assign or skip.</p>
                 </header>
 
+                <div className="controls-row">
+                    <button
+                        className="btn-icon-text"
+                        onClick={() => {
+                            setEditingTask(null);
+                            setTaskEditorOpen(true);
+                        }}
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                        Add Task
+                    </button>
+                </div>
+
                 <div className="status-section">
                     <TaskTable
                         tasks={tasksWithRoster}
@@ -318,10 +377,19 @@ export default function Home() {
                 />
             </main>
 
+            <Footer />
+
             <HistoryModal
                 isOpen={historyModalOpen}
                 onClose={() => setHistoryModalOpen(false)}
                 history={rosterHistory}
+            />
+
+            <TaskEditor
+                isOpen={taskEditorOpen}
+                onClose={() => setTaskEditorOpen(false)}
+                onSave={handleSaveTask}
+                initialTask={editingTask}
             />
         </div>
     );

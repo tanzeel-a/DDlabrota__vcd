@@ -144,6 +144,97 @@ export const StorageService = {
         }
     },
 
+    async resetHistory(keepCount = 3) {
+        if (isSupabaseConfigured()) {
+            // 1. Get all history ordered by timestamp desc
+            const { data: allHistory, error: fetchError } = await supabase
+                .from('task_history')
+                .select('id')
+                .order('timestamp', { ascending: false });
+
+            if (fetchError) {
+                console.error('Error fetching history for reset:', fetchError);
+                return;
+            }
+
+            if (allHistory.length <= keepCount) return;
+
+            // 2. Identify IDs to delete (everything after the first keepCount items)
+            const idsToDelete = allHistory.slice(keepCount).map(item => item.id);
+
+            // 3. Delete them
+            const { error: deleteError } = await supabase
+                .from('task_history')
+                .delete()
+                .in('id', idsToDelete);
+
+            if (deleteError) {
+                console.error('Error deleting old history:', deleteError);
+            }
+        } else {
+            const history = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEYS.HISTORY)) || [];
+            if (history.length > keepCount) {
+                // Keep only the last keepCount items (assuming they are appended in order)
+                // If history is stored chronologically [oldest, ..., newest], we want the last 3.
+                const newHistory = history.slice(-keepCount);
+                localStorage.setItem(LOCAL_STORAGE_KEYS.HISTORY, JSON.stringify(newHistory));
+            }
+        }
+    },
+
+    // Task Management Methods
+    async getTasks() {
+        if (isSupabaseConfigured()) {
+            const { data, error } = await supabase
+                .from('tasks')
+                .select('*')
+                .order('id', { ascending: true });
+
+            if (error) {
+                console.error('Error fetching tasks:', error);
+                return null;
+            }
+            return data;
+        }
+        return null; // Fallback to hardcoded data if offline/no supabase
+    },
+
+    async addTask(task) {
+        if (isSupabaseConfigured()) {
+            const { data, error } = await supabase
+                .from('tasks')
+                .insert({
+                    name: task.name,
+                    roster_type: task.rosterType
+                })
+                .select()
+                .single();
+
+            if (error) {
+                console.error('Error adding task:', error);
+                return null;
+            }
+            return data;
+        }
+        return null;
+    },
+
+    async updateTask(id, updates) {
+        if (isSupabaseConfigured()) {
+            const { error } = await supabase
+                .from('tasks')
+                .update(updates)
+                .eq('id', id);
+
+            if (error) {
+                console.error('Error updating task:', error);
+                return false;
+            }
+            return true;
+        }
+        return false;
+    },
+
     // Real-time subscription methods
     subscribeToStateChanges(callback) {
         if (!isSupabaseConfigured()) return null;
