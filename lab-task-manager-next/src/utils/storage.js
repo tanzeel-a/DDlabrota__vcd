@@ -235,6 +235,22 @@ export const StorageService = {
         return false;
     },
 
+    async deleteTask(id) {
+        if (isSupabaseConfigured()) {
+            const { error } = await supabase
+                .from('tasks')
+                .delete()
+                .eq('id', id);
+
+            if (error) {
+                console.error('Error deleting task:', error);
+                return false;
+            }
+            return true;
+        }
+        return false;
+    },
+
     // Real-time subscription methods
     subscribeToStateChanges(callback) {
         if (!isSupabaseConfigured()) return null;

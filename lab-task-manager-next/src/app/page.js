@@ -266,6 +266,11 @@ export default function Home() {
     };
 
     const handleRemoveExtra = (taskIndex, personName) => {
+        // Safety Check for Removing Extra
+        if (!confirm(`Are you sure you want to remove "${personName}" from the extras list?`)) {
+            return;
+        }
+
         const task = tasksWithRoster[taskIndex];
         const personIndex = task.roster.indexOf(personName);
         if (personIndex !== -1) {
@@ -306,6 +311,18 @@ export default function Home() {
             if (newTask) {
                 alert('Task added!');
                 window.location.reload();
+            }
+        }
+    };
+
+    const handleDeleteTask = async (taskId) => {
+        if (confirm('Are you sure you want to delete this task? This action cannot be undone.')) {
+            const success = await StorageService.deleteTask(taskId);
+            if (success) {
+                alert('Task deleted!');
+                window.location.reload();
+            } else {
+                alert('Failed to delete task.');
             }
         }
     };
@@ -389,6 +406,7 @@ export default function Home() {
                 isOpen={taskEditorOpen}
                 onClose={() => setTaskEditorOpen(false)}
                 onSave={handleSaveTask}
+                onDelete={handleDeleteTask}
                 initialTask={editingTask}
             />
         </div>

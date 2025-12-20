@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 
-export default function TaskEditor({ isOpen, onClose, onSave, initialTask = null }) {
+export default function TaskEditor({ isOpen, onClose, onSave, onDelete, initialTask = null }) {
     const [name, setName] = useState('');
     const [rosterType, setRosterType] = useState('STANDARD');
 
@@ -54,9 +54,21 @@ export default function TaskEditor({ isOpen, onClose, onSave, initialTask = null
                         </select>
                     </div>
 
-                    <div className="form-actions">
-                        <button type="button" className="btn btn-clear" onClick={onClose}>Cancel</button>
-                        <button type="submit" className="btn btn-blue">Save Task</button>
+                    <div className="form-actions" style={{ justifyContent: 'space-between' }}>
+                        {initialTask && (
+                            <button
+                                type="button"
+                                className="btn"
+                                style={{ backgroundColor: '#ffebee', color: '#b71c1c', border: '1px solid #b71c1c' }}
+                                onClick={() => onDelete(initialTask.id)}
+                            >
+                                Delete Task
+                            </button>
+                        )}
+                        <div style={{ display: 'flex', gap: '10px' }}>
+                            <button type="button" className="btn btn-clear" onClick={onClose}>Cancel</button>
+                            <button type="submit" className="btn btn-blue">Save Task</button>
+                        </div>
                     </div>
                 </form>
             </div>
